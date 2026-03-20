@@ -1,0 +1,584 @@
+/* ── design tokens ────────────────────────────────────────────── */
+:root {
+  --bg: #0b0f17;
+  --card: #121a26;
+  --card2: #0f1622;
+  --muted: #8aa0b8;
+  --text: #e8f1ff;
+  --border: rgba(255, 255, 255, 0.12);
+  --border2: rgba(255, 255, 255, 0.18);
+  --accent: #7dd3fc;
+  --accent2: #a78bfa;
+  --danger: #fb7185;
+  --r: 12px;
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  --shadow2: 0 4px 12px rgba(0, 0, 0, 0.25);
+
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+/* ── reset ────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+body {
+  background:
+    radial-gradient(1200px 600px at 10% 10%, rgba(125, 211, 252, 0.10), transparent 55%),
+    radial-gradient(900px 500px at 90% 10%, rgba(167, 139, 250, 0.08), transparent 55%),
+    var(--bg);
+  color: var(--text);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+}
+
+#root {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+a { color: inherit; }
+
+/* ── shared card ──────────────────────────────────────────────── */
+.card {
+  background: linear-gradient(180deg, rgba(255,255,255,0.03), transparent 40%), var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  box-shadow: var(--shadow);
+}
+
+.cardTitle {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.cardMeta {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* ── badge ────────────────────────────────────────────────────── */
+.badge {
+  background: linear-gradient(135deg, rgba(125,211,252,0.14), rgba(167,139,250,0.10));
+  border: 1px solid var(--border);
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+/* ── button ───────────────────────────────────────────────────── */
+.btn {
+  background: linear-gradient(180deg, rgba(255,255,255,0.07), rgba(255,255,255,0.02));
+  color: var(--text);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  padding: 7px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.btn:hover { border-color: rgba(255,255,255,0.28); }
+.btn:active { transform: translateY(1px); }
+.btn:disabled { opacity: 0.38; cursor: not-allowed; transform: none; }
+.btnDanger { border-color: rgba(251,113,133,0.35); }
+
+/* ══════════════════════════════════════════════════════════════
+   GAME SCREEN
+═══════════════════════════════════════════════════════════════ */
+.gameLayout {
+  width: 100%;
+  max-width: 1000px;
+  height: 100vh;
+  padding: 10px 16px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: hidden;
+}
+
+/* ── header (single compact row) ─────────────────────────────── */
+.gameHeader {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.gameHeaderLeft {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.gameTitle {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+.gameHeaderMsg {
+  flex: 1;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gameHeaderRight {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* ── controls (single compact row) ───────────────────────────── */
+.gameControls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+  background: linear-gradient(180deg, rgba(255,255,255,0.02), transparent), var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 8px 14px;
+}
+
+.sliderLabel {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* ── boards (fill remaining height, equal columns) ───────────── */
+.gameBoards {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+@media (max-width: 600px) {
+  .gameBoards { grid-template-columns: 1fr; }
+}
+
+.gameCard {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: linear-gradient(180deg, rgba(255,255,255,0.03), transparent 40%), var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.gameCardHead {
+  flex-shrink: 0;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(255,255,255,0.02);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+}
+
+.gameCardBody {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  overflow: hidden;
+}
+
+/* ── progress bar ─────────────────────────────────────────────── */
+.progressWrapper {
+  margin-top: 10px;
+  width: 100%;
+  max-width: 300px;
+  text-align: center;
+}
+
+.progressLabel {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 5px;
+  text-align: center;
+}
+
+.progressTrack {
+  height: 5px;
+  border-radius: 3px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.progressFill {
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  transition: width 0.3s ease;
+}
+
+/* ── win overlay ──────────────────────────────────────────────── */
+.winOverlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(11,15,23,0.75);
+  backdrop-filter: blur(6px);
+  z-index: 100;
+}
+
+.winBox {
+  background: linear-gradient(180deg, rgba(255,255,255,0.04), transparent 40%), var(--card);
+  border: 1px solid rgba(125,211,252,0.35);
+  border-radius: var(--r);
+  box-shadow: var(--shadow);
+  padding: 36px 48px;
+  text-align: center;
+  min-width: 300px;
+}
+
+.winIcon { font-size: 48px; margin-bottom: 10px; }
+.winTitle { font-size: 26px; font-weight: 800; margin: 0 0 16px; }
+.winStats { display: flex; gap: 10px; justify-content: center; margin-bottom: 20px; }
+.winActions { display: flex; gap: 12px; justify-content: center; }
+
+/* ══════════════════════════════════════════════════════════════
+   MODE SELECT SCREEN
+═══════════════════════════════════════════════════════════════ */
+.modeScreen {
+  width: 100%;
+  max-width: 720px;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  gap: 32px;
+}
+
+.modeScreenTitle {
+  text-align: center;
+}
+
+.modeScreenTitle h1 {
+  font-size: 42px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin: 0 0 8px;
+}
+
+.modeScreenTitle p {
+  color: var(--muted);
+  margin: 0;
+  font-size: 15px;
+}
+
+.modeRow {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.modeCard {
+  width: 260px;
+  padding: 28px 20px;
+  background: linear-gradient(180deg, rgba(255,255,255,0.04), transparent 40%), var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  text-align: center;
+  color: var(--text);
+  transition: border-color 0.18s, transform 0.14s;
+}
+
+.modeCard:hover {
+  border-color: var(--accent);
+  transform: translateY(-3px);
+}
+
+.modeCardIcon { font-size: 44px; margin-bottom: 12px; }
+.modeCardTitle { font-size: 18px; font-weight: 800; margin-bottom: 8px; }
+.modeCardDesc { font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+/* ══════════════════════════════════════════════════════════════
+   GOALREADONLY (disable pointer events on goal board)
+═══════════════════════════════════════════════════════════════ */
+.goalReadonly canvas { pointer-events: none; }
+
+/* ══════════════════════════════════════════════════════════════
+   CUSTOM SETUP SCREEN
+═══════════════════════════════════════════════════════════════ */
+.setupScreen {
+  width: 100%;
+  max-width: 960px;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 24px 16px 16px;
+  gap: 16px;
+  overflow-y: auto;
+}
+
+.setupHeader {
+  text-align: center;
+}
+
+.setupPhaseLabel {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+
+.setupSubLabel {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.setupBlocksControl {
+  display: flex;
+  justify-content: center;
+}
+
+/* ── Pool ── */
+.setupPool {
+  width: 100%;
+  max-width: 720px;
+  background: linear-gradient(180deg, rgba(255,255,255,0.02), transparent), var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 12px 16px;
+}
+
+.setupPoolLabel {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.setupPoolBlocks {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  min-height: 44px;
+}
+
+.setupBlockChip {
+  width: 48px;
+  height: 42px;
+  border: none;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 800;
+  color: #0b0f17;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+
+.setupBlockChip:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 5px 12px rgba(0,0,0,0.45);
+}
+
+/* ── Stacks ── */
+.setupStacks {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+  width: 100%;
+  max-width: 720px;
+}
+
+.setupStackCol {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+  border-radius: 10px;
+  padding: 6px 4px 4px;
+  transition: background 0.15s, outline 0.15s;
+}
+
+.setupStackColActive {
+  background: rgba(125, 211, 252, 0.07);
+  outline: 1px dashed rgba(125, 211, 252, 0.4);
+}
+
+.setupStackCol:hover {
+  background: rgba(255,255,255,0.04);
+}
+
+.setupStackLabel {
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+
+.setupStackBody {
+  width: 56px;
+  min-height: 260px;
+  display: flex;
+  flex-direction: column-reverse; /* bottom of array = bottom of visual stack */
+  align-items: center;
+  justify-content: flex-start;
+  gap: 3px;
+  background: rgba(255,255,255,0.025);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 4px;
+}
+
+.setupBlockItem {
+  width: 48px;
+  height: 34px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  font-weight: 800;
+  color: #0b0f17;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.25);
+  flex-shrink: 0;
+}
+
+.setupBlockItemTop {
+  box-shadow: 0 3px 8px rgba(0,0,0,0.4);
+  outline: 2px solid rgba(255,255,255,0.25);
+}
+
+.setupStackBase {
+  width: 64px;
+  height: 3px;
+  background: var(--border2);
+  border-radius: 2px;
+  margin-top: 4px;
+}
+
+/* ── Error / footer ── */
+.setupError {
+  color: var(--danger);
+  font-size: 13px;
+  text-align: center;
+  background: rgba(251, 113, 133, 0.1);
+  border: 1px solid rgba(251, 113, 133, 0.25);
+  border-radius: 8px;
+  padding: 8px 20px;
+  max-width: 560px;
+}
+
+.setupFooter {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  padding-bottom: 8px;
+}
+
+/* ── Solved panel ── */
+.setupSolvedPanel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  width: 100%;
+}
+
+.setupSolvedInfo {
+  display: flex;
+  align-items: flex-end;
+  gap: 24px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.setupSolvedRow {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.setupSolvedLabel {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.setupSolvedArrow {
+  font-size: 32px;
+  color: var(--accent);
+  padding-bottom: 8px;
+}
+
+.setupMinStepsBadge {
+  text-align: center;
+}
+
+/* ── Mini board (solved preview) ── */
+.miniBoard {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+  background: rgba(255,255,255,0.025);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+.miniStack {
+  display: flex;
+  flex-direction: column-reverse; /* bottom of array = bottom visually */
+  gap: 3px;
+}
+
+.miniBlock {
+  width: 38px;
+  height: 30px;
+  border-radius: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 800;
+  color: #0b0f17;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+}
