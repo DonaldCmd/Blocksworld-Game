@@ -26,9 +26,10 @@ type Props = {
   stacks: Stacks;
   availW?: number;
   availH?: number;
+  highlighted?: boolean;
 };
 
-export function GoalBoard({ stacks, availW = 380, availH = 300 }: Props) {
+export function GoalBoard({ stacks, availW = 380, availH = 300, highlighted = false }: Props) {
   const numStacks = stacks.length;
   const maxH = Math.max(...stacks.map((s) => s.length), 3);
 
@@ -41,7 +42,14 @@ export function GoalBoard({ stacks, availW = 380, availH = 300 }: Props) {
   const canvasH = LABEL_H + (maxH + 1) * (BH + GAP) + GAP;
 
   return (
-    <Stage width={canvasW} height={canvasH} style={{ opacity: 0.8 }}>
+    <Stage
+      width={canvasW}
+      height={canvasH}
+      style={{
+        opacity: 0.8,
+        filter: highlighted ? "drop-shadow(0 0 8px rgba(125,211,252,0.55))" : undefined,
+      }}
+    >
       <Layer>
         {/* Stack zone backgrounds */}
         {Array.from({ length: numStacks }, (_, si) => (

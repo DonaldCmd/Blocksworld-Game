@@ -263,7 +263,11 @@ export function ConfigScreen({ mode, onBack, onStart }: Props) {
   }
 
   function handleStart() {
-    onStart({ blockIds: ALL_BLOCK_IDS.slice(0, numBlocks), goalStacks, mode });
+    if (mode === "custom") {
+      onStart({ mode: "custom", numBlocks, initialStacks: makeInitialStacks(numBlocks), goalStacks, minSteps: optimalMoves ?? 0 });
+    } else {
+      onStart({ mode: "hvai" });
+    }
   }
 
   const canStart = solvability === "solvable";

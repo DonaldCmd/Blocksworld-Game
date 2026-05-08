@@ -177,8 +177,20 @@ a { color: inherit; }
   gap: 10px;
 }
 
+/* HvH: 3-column layout — goal | board | goal */
+.gameBoardsHvH {
+  grid-template-columns: 1fr 1.2fr 1fr;
+}
+
 @media (max-width: 600px) {
   .gameBoards { grid-template-columns: 1fr; }
+  .gameBoardsHvH { grid-template-columns: 1fr; }
+}
+
+/* Active player's goal card highlight */
+.goalActive {
+  border-color: rgba(125, 211, 252, 0.55) !important;
+  box-shadow: var(--shadow), 0 0 0 1px rgba(125, 211, 252, 0.2);
 }
 
 .gameCard {
@@ -551,6 +563,58 @@ a { color: inherit; }
 
 .setupMinStepsBadge {
   text-align: center;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   HTB HISTORY SCREEN
+═══════════════════════════════════════════════════════════════ */
+.htbHistoryScreen {
+  width: 100%;
+  max-width: 860px;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding: 28px 20px 20px;
+  box-sizing: border-box;
+}
+
+/* Card list scrolls independently — header stays pinned */
+.htbHistoryList {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-bottom: 8px;
+}
+
+.historyCard {
+  background: linear-gradient(180deg, rgba(255,255,255,0.03), transparent 40%), var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+
+.historyCardTop {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  flex-wrap: wrap;
+}
+
+.historyRunList {
+  border-top: 1px solid var(--border);
+  padding: 10px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.historyRunRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 /* ── Mini board (solved preview) ── */

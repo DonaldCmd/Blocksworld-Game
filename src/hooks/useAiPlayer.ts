@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { api } from "../api/client";
 
 type Options = {
@@ -12,8 +12,10 @@ export function useAiPlayer({ enabled, matchId, onMove, onError }: Options) {
   // Keep callbacks in refs so they never cause the effect to re-run
   const onMoveRef = useRef(onMove);
   const onErrorRef = useRef(onError);
-  onMoveRef.current = onMove;
-  onErrorRef.current = onError;
+  useLayoutEffect(() => {
+    onMoveRef.current = onMove;
+    onErrorRef.current = onError;
+  });
 
   useEffect(() => {
     if (!enabled || !matchId) return;

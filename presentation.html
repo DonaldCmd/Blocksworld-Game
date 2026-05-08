@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>BlocksWorld — Project Presentation</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: #0f172a;
+    color: #e2e8f0;
+    overflow: hidden;
+    width: 100vw; height: 100vh;
+  }
+
+  /* ── Slide container ── */
+  .deck { width: 100%; height: 100%; position: relative; }
+
+  .slide {
+    display: none;
+    position: absolute; inset: 0;
+    padding: 60px 80px;
+    flex-direction: column;
+    justify-content: center;
+    background: #0f172a;
+  }
+  .slide.active { display: flex; }
+
+  /* ── Slide variants ── */
+  .slide-title   { background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 100%); }
+  .slide-section { background: linear-gradient(135deg, #0f172a 0%, #1a2744 100%); }
+  .slide-code    { background: #0d1117; }
+
+  /* ── Typography ── */
+  .tag {
+    display: inline-block;
+    font-size: 13px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase;
+    color: #38bdf8; margin-bottom: 18px;
+  }
+  h1 { font-size: 48px; font-weight: 800; line-height: 1.15; color: #f1f5f9; }
+  h1 span { color: #38bdf8; }
+  h2 { font-size: 38px; font-weight: 700; color: #f1f5f9; margin-bottom: 28px; }
+  h3 { font-size: 22px; font-weight: 600; color: #38bdf8; margin-bottom: 10px; }
+  p, li { font-size: 19px; line-height: 1.7; color: #cbd5e1; }
+  li { margin-bottom: 10px; list-style: none; padding-left: 22px; position: relative; }
+  li::before { content: "▸"; position: absolute; left: 0; color: #38bdf8; }
+
+  .subtitle { font-size: 22px; color: #94a3b8; margin-top: 16px; }
+  .author   { font-size: 17px; color: #64748b; margin-top: 36px; }
+  .ethical  {
+    margin-top: 32px; padding: 16px 22px;
+    background: rgba(56,189,248,0.08); border-left: 4px solid #38bdf8;
+    border-radius: 6px; font-size: 15px; color: #94a3b8; line-height: 1.6;
+  }
+  .ethical strong { color: #38bdf8; }
+
+  /* ── Two-column layout ── */
+  .cols { display: grid; gap: 40px; }
+  .cols-2 { grid-template-columns: 1fr 1fr; }
+  .cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+
+  .card {
+    background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 12px; padding: 24px 28px;
+  }
+
+  /* ── Code block ── */
+  pre {
+    background: #161b22; border: 1px solid #30363d; border-radius: 10px;
+    padding: 24px 28px; font-size: 15px; line-height: 1.65;
+    font-family: 'Cascadia Code', 'Consolas', monospace;
+    overflow: hidden; color: #c9d1d9;
+  }
+  .kw  { color: #ff7b72; }
+  .fn  { color: #d2a8ff; }
+  .str { color: #a5d6ff; }
+  .cm  { color: #8b949e; font-style: italic; }
+  .num { color: #79c0ff; }
+
+  /* ── Badges ── */
+  .badge {
+    display: inline-block; padding: 4px 14px; border-radius: 20px;
+    font-size: 13px; font-weight: 600; margin: 4px 4px 4px 0;
+  }
+  .badge-blue  { background: rgba(56,189,248,0.15); color: #38bdf8; border: 1px solid #38bdf8; }
+  .badge-green { background: rgba(52,211,153,0.15); color: #34d399; border: 1px solid #34d399; }
+  .badge-purple{ background: rgba(167,139,250,0.15); color: #a78bfa; border: 1px solid #a78bfa; }
+  .badge-orange{ background: rgba(251,146,60,0.15);  color: #fb923c; border: 1px solid #fb923c; }
+
+  /* ── Divider ── */
+  .divider { width: 60px; height: 4px; background: #38bdf8; border-radius: 2px; margin: 20px 0; }
+
+  /* ── Step flow ── */
+  .flow { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
+  .flow-box {
+    background: rgba(56,189,248,0.1); border: 1px solid #38bdf8;
+    border-radius: 8px; padding: 10px 18px; font-size: 16px; font-weight: 600; color: #38bdf8;
+  }
+  .flow-arrow { color: #475569; font-size: 20px; }
+
+  /* ── Navigation ── */
+  #nav {
+    position: fixed; bottom: 28px; right: 36px;
+    display: flex; align-items: center; gap: 14px; z-index: 100;
+  }
+  #nav button {
+    background: rgba(56,189,248,0.15); border: 1px solid #38bdf8;
+    color: #38bdf8; padding: 8px 22px; border-radius: 8px;
+    font-size: 15px; cursor: pointer; transition: background 0.2s;
+  }
+  #nav button:hover { background: rgba(56,189,248,0.3); }
+  #counter { font-size: 14px; color: #475569; }
+
+  /* ── Progress bar ── */
+  #progress {
+    position: fixed; top: 0; left: 0; height: 3px;
+    background: #38bdf8; transition: width 0.3s; z-index: 100;
+  }
+
+  /* ── Slide number ── */
+  .slide-num {
+    position: absolute; top: 24px; right: 36px;
+    font-size: 13px; color: #334155;
+  }
+
+  .highlight-box {
+    background: rgba(56,189,248,0.08); border: 1px solid rgba(56,189,248,0.3);
+    border-radius: 10px; padding: 20px 26px; margin-top: 16px;
+  }
+  .big-num { font-size: 56px; font-weight: 800; color: #38bdf8; line-height: 1; }
+</style>
+</head>
+<body>
+
+<div id="progress"></div>
+
+<div class="deck">
+
+  <!-- ══════════════════════════════════════════════════════
+       SLIDE 1 — Title
+  ══════════════════════════════════════════════════════ -->
+  <div class="slide slide-title active">
+    <div class="slide-num">1 / 9</div>
+    <h1>A Turn-based Two-player<br><span>BlocksWorld Game</span><br>with AI Integration</h1>
+    <p class="subtitle">Human vs Human · Human vs AI · Custom Challenge</p>
+    <p class="author">Lizheng Miao &nbsp;|&nbsp; Student ID: 201850510</p>
+
+    <div class="ethical">
+      <strong>Statement of Ethical Compliance — Category: A2</strong><br>
+      This project does not involve personal data or sensitive information. It focuses on developing
+      an interactive web system for game simulation and AI evaluation. During the testing phase,
+      a few individuals may be invited to anonymously test the system and provide qualitative feedback.
+      No identifiable information will be collected or stored.
+      Data Category <strong>A</strong>: only system-generated data (block positions, moves, timing).
+      Human Participant Category <strong>2</strong>: voluntary and anonymous usability testing.
+      This work was carried out in accordance with the University's ethical policies.
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════
+       SLIDE 2 — Project Overview
+  ══════════════════════════════════════════════════════ -->
+  <div class="slide slide-section">
+    <div class="slide-num">2 / 9</div>
+    <div class="tag">Overview</div>
+    <h2>What Is This Project?</h2>
+    <div class="divider"></div>
+    <div class="cols cols-2" style="margin-top:8px;">
+      <div>
+        <h3>The Problem</h3>
+        <ul>
+          <li>BlocksWorld is a classic AI planning domain</li>
+          <li>Blocks sit on a table in stacks; the goal is to rearrange them</li>
+          <li>Finding the <em>optimal</em> sequence of moves is NP-hard</li>
+          <li>This project turns it into an interactive two-player game</li>
+        </ul>
+      </div>
+      <div>
+        <h3>What Was Built</h3>
+        <ul>
+          <li>Interactive drag-and-drop web game</li>
+          <li>3 game modes including AI opponent</li>
+          <li>A* search + greedy solver for AI</li>
+          <li>Custom challenge: players define the puzzle</li>
+          <li>Minimum-steps optimal scoring</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════
+       SLIDE 3 — Game Rules
+  ══════════════════════════════════════════════════════ -->
+  <div class="slide slide-section">
+    <div class="slide-num">3 / 9</div>
+    <div class="tag">Game Rules</div>
+    <h2>How the Game Works</h2>
+    <div class="divider"></div>
+    <div class="cols cols-3" style="margin-top:8px;">
+      <div class="card">
+        <h3>Initial State</h3>
+        <p>Every block starts alone on the table — each in its own stack. 2 to 8 blocks supported.</p>
+      </div>
+      <div class="card">
+        <h3>Goal State</h3>
+        <p>In HvH/HvAI: auto-generated single tower in random order. In Custom Challenge: Player 2 defines any arrangement. Players must reach it.</p>
+      </div>
+      <div class="card">
+        <h3>Moves</h3>
+        <p>Players alternate turns. Each turn: drag the <strong style="color:#38bdf8">top block</strong> of any stack onto another stack.</p>
+      </div>
+    </div>
+    <div class="highlight-box" style="margin-top:24px;">
+      <strong style="color:#34d399;">Win Condition:</strong>
+      &nbsp;Both players cooperate to reach the goal state — reaching it always clears the game.
+      In Custom Challenge mode, completing it in exactly the
+      <strong style="color:#38bdf8;">minimum number of steps</strong> earns a 🏆 <strong style="color:#38bdf8;">Perfect Clear</strong>.
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════
+       SLIDE 4 — Tech Stack
+  ══════════════════════════════════════════════════════ -->
+  <div class="slide slide-section">
+    <div class="slide-num">4 / 9</div>
+    <div class="tag">Architecture</div>
+    <h2>Technology Stack</h2>
+    <div class="divider"></div>
+    <div class="cols cols-2" style="margin-top:8px;">
+      <div>
+        <h3>Frontend</h3>
+        <ul>
+          <li><span class="badge badge-blue">React 19</span> <span class="badge badge-blue">TypeScript</span> <span class="badge badge-blue">Vite</span></li>
+          <li>Konva.js canvas for drag-and-drop boards</li>
+          <li>ResizeObserver — fully responsive layout</li>
+          <li>Custom hooks: <code style="color:#38bdf8">useTimer</code>, <code style="color:#38bdf8">useAiPlayer</code></li>
+          <li>REST API client in <code style="color:#38bdf8">src/api/client.ts</code></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Backend</h3>
+        <ul>
+          <li><span class="badge badge-green">Express 5</span> <span class="badge badge-green">Node.js</span> <span class="badge badge-green">TypeScript</span></li>
+          <li>In-memory match state (Map)</li>
+          <li>BFS · A* · Greedy solvers</li>
+          <li>ONNX heuristic (optional ML model)</li>
+          <li>REST API: /match/new · /move · /ai-move · /hint</li>
+        </ul>
+      </div>
+    </div>
+    <div style="margin-top:28px;">
+      <div class="flow">
+        <div class="flow-box">React Frontend<br><small style="font-weight:400;color:#64748b;">:5173</small></div>
+        <div class="flow-arrow">⟷ REST API ⟷</div>
+        <div class="flow-box">Express Backend<br><small style="font-weight:400;color:#64748b;">:3001</small></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box">Solver<br><small style="font-weight:400;color:#64748b;">A* / Greedy</small></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════
+       SLIDE 5 — Three Game Modes
+  ══════════════════════════════════════════════════════ -->
+  <div class="slide slide-section">
+    <div class="slide-num">5 / 9</div>
+    <div class="tag">Features</div>
+    <h2>Three Game Modes</h2>
+    <div class="divider"></div>
+    <div class="cols cols-3" style="margin-top:12px;">
+      <div class="card">
+        <div style="font-size:32px;margin-bottom:12px;">👥</div>
+        <h3>Human vs Human</h3>
+        <p>Two players take turns on the same device. Fully client-side — no backend needed. Cooperative play to reach the auto-generated goal.</p>
+      </div>
+      <div class="card">
+        <div style="font-size:32px;margin-bottom:12px;">🤖</div>
+        <h3>Human vs AI</h3>
+        <p>Player 1 makes a move; the AI automatically computes and plays the optimal next move using a greedy tower-building solver (instant, any board size).</p>
+      </div>
+      <div class="card">
+        <div style="font-size:32px;margin-bottom:12px;">⚙️</div>
+        <h3>Custom Challenge</h3>
+        <p>Player 1 sets the initial state. Player 2 sets the goal state. The system computes the minimum steps using A*. Players must solve it optimally to win.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════
+       SLIDE 6 — AI Design
+  ══════════════════════════════════════════════════════ -->
+  <div class="slide slide-section">
+    <div class="slide-num">6 / 9</div>
+    <div class="tag">AI Design</div>
+    <h2>How the AI Works</h2>
+    <div class="divider"></div>
+    <div class="cols cols-2" style="margin-top:8px;">
+      <div>
+        <h3>Greedy Solver (AI moves)</h3>
+        <ul>
+          <li>Builds the goal tower bottom-to-top</li>
+          <li>Detects already-built prefix — never undoes correct progress</li>
+          <li>O(n²) worst case — instant for n ≤ 8</li>
+          <li>Always finds a valid solution</li>
+        </ul>
+        <div class="highlight-box" style="margin-top:14px;">
+          <strong style="color:#38bdf8;">Key insight:</strong> detect <code>alreadyBuilt</code> prefix before computing next move — prevents AI from undoing the human player's work.
+        </div>
+      </div>
+      <div>
+        <h3>A* Search (hints + optimal count)</h3>
+        <ul>
+          <li>Multi-tower admissible heuristic</li>
+          <li>Counts correctly-placed bottom blocks per tower</li>
+          <li>Used for: Hint button + Custom Challenge min-steps</li>
+          <li>Node limit: 1,000,000 with greedy fallback</li>
+        </ul>
+        <div style="margin-top:14px;">
+          <span class="badge badge-purple">BFS</span> Fallback solver
+          <span class="badge badge-blue" style="margin-left:8px;">A*</span> Optimal path
+          <span class="badge badge-green" style="margin-left:8px;">Greedy</span> AI moves
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════
+       SLIDE 7 — Key Code: Greedy Solver
+  ══════════════════════════════════════════════════════ -->
+  <div class="slide slide-code">
+    <div class="slide-num">7 / 9</div>
+    <div class="tag">Key Code</div>
+    <h2 style="margin-bottom:18px;">Greedy Solver — Detecting Built Progress</h2>
+<pre><span class="cm">// Detect already-correctly-built prefix of the goal tower</span>
+<span class="kw">let</span> alreadyBuilt = <span class="num">0</span>, towerSi = <span class="num">-1</span>;
+<span class="kw">for</span> (<span class="kw">let</span> si = <span class="num">0</span>; si &lt; numStacks; si++) {
+  <span class="kw">const</span> stack = stacks[si] ?? [];
+  <span class="kw">let</span> count = <span class="num">0</span>;
+  <span class="kw">for</span> (<span class="kw">let</span> i = <span class="num">0</span>; i &lt; Math.<span class="fn">min</span>(stack.length, goalTower.length); i++) {
+    <span class="kw">if</span> (stack[i] === goalTower[i]) count++;
+    <span class="kw">else break</span>;          <span class="cm">// prefix must be consecutive</span>
+  }
+  <span class="kw">if</span> (count &gt; alreadyBuilt) { alreadyBuilt = count; towerSi = si; }
+}
+
+<span class="cm">// Remove stray blocks on top of the built prefix, then</span>
+<span class="cm">// continue placing from index alreadyBuilt — never undo progress</span>
+<span class="kw">for</span> (<span class="kw">let</span> i = alreadyBuilt; i &lt; goalTower.length; i++) { <span class="cm">/* … */</span> }</pre>
+    <div class="highlight-box" style="margin-top:20px;">
+      <strong style="color:#34d399;">Why this matters:</strong> Without this fix, the AI re-started from scratch each turn — undoing blocks the human had already placed correctly. This caused infinite oscillation and the game would never converge.
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════
+       SLIDE 8 — Custom Challenge Mode
+  ══════════════════════════════════════════════════════ -->
+  <div class="slide slide-section">
+    <div class="slide-num">8 / 9</div>
+    <div class="tag">Custom Challenge</div>
+    <h2>Custom Challenge — Setup Flow</h2>
+    <div class="divider"></div>
+    <div class="flow" style="margin:24px 0 32px;">
+      <div class="flow-box">P1 sets<br>Initial State</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box">P2 sets<br>Goal State</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box">Validate<br>(states differ?)</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box">A* computes<br>Min Steps</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box">Game starts<br>with target N</div>
+    </div>
+    <div class="cols cols-2">
+      <div class="card">
+        <h3>Validation Rules</h3>
+        <ul>
+          <li>All blocks must be placed (no unplaced blocks)</li>
+          <li>Initial ≠ Goal state (normalized comparison)</li>
+          <li>A* must find a valid path between the two states</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Win Condition</h3>
+        <ul>
+          <li>Reach the goal state AND</li>
+          <li>Move count === minimum steps exactly</li>
+          <li>🏆 "Perfect Clear!" vs 🎉 "Goal Reached (X steps, min was Y)"</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════
+       SLIDE 9 — Conclusions
+  ══════════════════════════════════════════════════════ -->
+  <div class="slide slide-section">
+    <div class="slide-num">9 / 9</div>
+    <div class="tag">Conclusions</div>
+    <h2>Summary &amp; Reflection</h2>
+    <div class="divider"></div>
+    <div class="cols cols-2" style="margin-top:8px;">
+      <div>
+        <h3>What Was Achieved</h3>
+        <ul>
+          <li>Fully playable two-player BlocksWorld game</li>
+          <li>AI opponent using greedy + A* algorithms</li>
+          <li>Custom puzzle mode with optimal scoring</li>
+          <li>Responsive canvas UI with Konva.js</li>
+          <li>Frontend/backend decoupled architecture</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Key Challenges</h3>
+        <ul>
+          <li>A* state-space explosion for 8 blocks → multi-tower heuristic</li>
+          <li>AI undoing human progress → alreadyBuilt detection</li>
+          <li>Frontend/backend state desync → separate AI move handler</li>
+          <li>Responsive Konva canvas → ResizeObserver + computeLayout</li>
+        </ul>
+      </div>
+    </div>
+    <div class="highlight-box" style="margin-top:24px; text-align:center;">
+      <span style="font-size:18px; color:#94a3b8;">
+        Stack: &nbsp;
+        <span class="badge badge-blue">React 19</span>
+        <span class="badge badge-blue">TypeScript</span>
+        <span class="badge badge-green">Express 5</span>
+        <span class="badge badge-purple">Konva.js</span>
+        <span class="badge badge-orange">A* Search</span>
+      </span>
+    </div>
+  </div>
+
+</div><!-- end .deck -->
+
+<!-- ── Navigation ── -->
+<div id="nav">
+  <button onclick="prev()">← Prev</button>
+  <span id="counter">1 / 9</span>
+  <button onclick="next()">Next →</button>
+</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const total = slides.length;
+  let cur = 0;
+
+  function show(n) {
+    slides[cur].classList.remove('active');
+    cur = (n + total) % total;
+    slides[cur].classList.add('active');
+    document.getElementById('counter').textContent = (cur+1) + ' / ' + total;
+    document.getElementById('progress').style.width = ((cur+1)/total*100) + '%';
+  }
+
+  function next() { show(cur + 1); }
+  function prev() { show(cur - 1); }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') next();
+    if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp') prev();
+  });
+</script>
+</body>
+</html>

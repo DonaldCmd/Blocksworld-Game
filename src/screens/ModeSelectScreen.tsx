@@ -2,9 +2,10 @@ import type { GameMode } from "../core/types";
 
 type Props = {
   onSelect: (mode: GameMode) => void;
+  onShowHistory: () => void;
 };
 
-export function ModeSelectScreen({ onSelect }: Props) {
+export function ModeSelectScreen({ onSelect, onShowHistory }: Props) {
   return (
     <div className="modeScreen">
       <div className="modeScreenTitle">
@@ -15,10 +16,10 @@ export function ModeSelectScreen({ onSelect }: Props) {
       <div className="modeRow">
         <button className="modeCard" onClick={() => onSelect("hvh")}>
           <div className="modeCardIcon">👥</div>
-          <div className="modeCardTitle">Human vs Human</div>
+          <div className="modeCardTitle">Human turn-based mode</div>
           <div className="modeCardDesc">
-            Two players take turns on the same device, cooperating to reach the
-            goal configuration.
+            Two players alternate turns on the same device. 8 blocks, 3 stacks —
+            cooperate to reach the goal in the fewest moves.
           </div>
         </button>
 
@@ -40,6 +41,10 @@ export function ModeSelectScreen({ onSelect }: Props) {
           </div>
         </button>
       </div>
+
+      <button className="btn" onClick={onShowHistory}>
+        Match History
+      </button>
     </div>
   );
 }

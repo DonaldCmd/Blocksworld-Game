@@ -48,6 +48,7 @@ function applyMoveToStacks(stacks: Stacks, move: Move): Stacks {
 
 // ── stacking heuristic (admissible, domain-specific) ─────────────────────────
 
+/** Single-tower heuristic (used for HvAI hints where goal is always one tower) */
 export function stackingHeuristic(stacks: Stacks, goal: Stacks): number {
   const goalTower = goal.find((s) => s.length > 0) ?? [];
   if (goalTower.length === 0) return 0;
@@ -61,6 +62,37 @@ export function stackingHeuristic(stacks: Stacks, goal: Stacks): number {
     best = Math.max(best, count);
   }
   return goalTower.length - best;
+}
+
+/**
+ * Multi-tower heuristic (admissible): works for any goal configuration.
+ * For each goal tower, finds the best-matching current stack and counts
+ * how many bottom blocks are already correctly placed. Returns total
+ * goal blocks minus correctly-placed blocks — each needs ≥1 move.
+ */
+export function multiTowerHeuristic(stacks: Stacks, goal: Stacks): number {
+  const goalTowers = goal.filter((s) => s.length > 0);
+  if (goalTowers.length === 0) return 0;
+  let totalPlaced = 0;
+  const usedSi = new Set<number>();
+  for (const goalTower of goalTowers) {
+    let bestCount = 0;
+    let bestSi = -1;
+    for (let si = 0; si < stacks.length; si++) {
+      if (usedSi.has(si)) continue;
+      const stack = stacks[si] ?? [];
+      let count = 0;
+      for (let i = 0; i < Math.min(stack.length, goalTower.length); i++) {
+        if (stack[i] === goalTower[i]) count++;
+        else break;
+      }
+      if (count > bestCount) { bestCount = count; bestSi = si; }
+    }
+    if (bestSi >= 0) usedSi.add(bestSi);
+    totalPlaced += bestCount;
+  }
+  const totalGoalBlocks = goalTowers.reduce((s, t) => s + t.length, 0);
+  return totalGoalBlocks - totalPlaced;
 }
 
 // ── BFS (solvability check) ───────────────────────────────────────────────────

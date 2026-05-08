@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { ConfigState, Stacks, BlockId } from "../core/types";
+import type { ConfigState, Stacks, BlockId, HtbSaveResult } from "../core/types";
 import { makeHistory, tryMove, undo, canUndo } from "../core/history";
 import { isWin as checkWin } from "../core/rules";
 import { GameBoard } from "../components/GameBoard";
@@ -28,46 +28,64 @@ function makeInitial(blockIds: BlockId[]): Stacks {
 type Props = {
   config: ConfigState;
   onBack: () => void;
+  onNewHtbPuzzle: () => void;
+  onShowHtbHistory: () => void;
 };
 
-export function GameScreen({ config, onBack }: Props) {
+export function GameScreen({ config, onBack, onNewHtbPuzzle, onShowHtbHistory }: Props) {
   const { mode } = config;
 
-  // Resolve custom config once (config prop is stable for the lifetime of this component)
   const customConf = config.mode === "custom" ? config : null;
-  const initN = customConf?.numBlocks ?? 3;
+  const hvhConf = config.mode === "hvh" ? config : null;
+
+  const initN = hvhConf ? 8 : (customConf?.numBlocks ?? 3);
+  const initBlockIds = ALL_BLOCK_IDS.slice(0, initN);
 
   const [numBlocks, setNumBlocks] = useState(initN);
-  const [goalStacks, setGoalStacks] = useState<Stacks>(() =>
-    customConf?.goalStacks ?? generateGoal(ALL_BLOCK_IDS.slice(0, initN))
-  );
+
+  const [goalStacks, setGoalStacks] = useState<Stacks>(() => {
+    if (hvhConf) return hvhConf.goalStacks;
+    if (customConf) return customConf.goalStacks;
+    return generateGoal(initBlockIds);
+  });
+
+  const getInitStacks = (): Stacks => {
+    if (hvhConf) return hvhConf.initialStacks;
+    if (customConf) return customConf.initialStacks;
+    return makeInitial(ALL_BLOCK_IDS.slice(0, initN));
+  };
 
   const [history, setHistory] = useState<HistoryState>(() =>
     makeHistory({
-      stacks: customConf?.initialStacks ?? makeInitial(ALL_BLOCK_IDS.slice(0, initN)),
+      stacks: getInitStacks(),
       currentPlayer: 1 as const,
       moveCount: 0,
     })
   );
-  const [isWin, setIsWin] = useState(false);
+
+  const [isWinPrimary, setIsWinPrimary] = useState(false);
+  const [htbSaveResult, setHtbSaveResult] = useState<HtbSaveResult | null | undefined>(undefined);
   const [message, setMessage] = useState("Player 1's turn — drag the TOP block to another stack.");
   const [matchId, setMatchId] = useState<string | null>(null);
+
   const timer = useTimer();
-
   const state = history.present;
+  const isWin = isWinPrimary;
 
-  // Measure the boards container so canvases fill available space
+  // ── Board layout measurement ───────────────────────────────────
   const boardsRef = useRef<HTMLDivElement>(null);
   const [boardDims, setBoardDims] = useState({ w: 380, h: 320 });
+  const [goalDims, setGoalDims] = useState({ w: 380, h: 320 });
 
   useEffect(() => {
     const el = boardsRef.current;
     if (!el) return;
     const update = () => {
       const r = el.getBoundingClientRect();
-      const cardW = (r.width - 10) / 2 - 20;
-      const cardH = r.height - 44 - 20;
-      setBoardDims({ w: Math.max(cardW, 80), h: Math.max(cardH, 80) });
+      const h = Math.max(r.height - 44 - 20, 80);
+      const w = Math.max((r.width - 10) / 2 - 20, 80);
+      setBoardDims({ w, h });
+      setGoalDims({ w, h });
     };
     update();
     const ro = new ResizeObserver(update);
@@ -75,67 +93,89 @@ export function GameScreen({ config, onBack }: Props) {
     return () => ro.disconnect();
   }, []);
 
-  const registerMatch = useCallback((n: number, goal: Stacks) => {
-    if (mode !== "hvai") return;
-    const initState = {
-      stacks: makeInitial(ALL_BLOCK_IDS.slice(0, n)),
-      currentPlayer: 1 as const,
-      moveCount: 0,
-    };
-    api
-      .newMatch(initState, goal)
-      .then((res) => setMatchId(res.matchId))
-      .catch(() => setMessage("Warning: could not connect to AI server."));
-  }, [mode]);
+  // ── Timer starts the moment the game screen mounts ────────────
+  useEffect(() => {
+    timer.start();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // ── Backend registration (hvai only) ──────────────────────────
+  const registerMatch = useCallback(
+    (n: number, goal: Stacks) => {
+      if (mode !== "hvai") return;
+      const initState = {
+        stacks: makeInitial(ALL_BLOCK_IDS.slice(0, n)),
+        currentPlayer: 1 as const,
+        moveCount: 0,
+      };
+      api
+        .newMatch(initState, goal)
+        .then((res) => setMatchId(res.matchId))
+        .catch(() => setMessage("Warning: could not connect to AI server."));
+    },
+    [mode]
+  );
 
   useEffect(() => {
     registerMatch(numBlocks, goalStacks);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // ── New game (hvai only — slider changes) ─────────────────────
   function startNewGame(n: number) {
-    if (customConf) return; // locked in custom mode
-    const newGoal = generateGoal(ALL_BLOCK_IDS.slice(0, n));
+    if (customConf || hvhConf) return;
+    const blockIds = ALL_BLOCK_IDS.slice(0, n);
     setNumBlocks(n);
-    setGoalStacks(newGoal);
-    setHistory(makeHistory({
-      stacks: makeInitial(ALL_BLOCK_IDS.slice(0, n)),
-      currentPlayer: 1 as const,
-      moveCount: 0,
-    }));
-    setIsWin(false);
+    setIsWinPrimary(false);
+    setHtbSaveResult(undefined);
     timer.reset();
+    timer.start();
+    setHistory(
+      makeHistory({
+        stacks: makeInitial(blockIds),
+        currentPlayer: 1 as const,
+        moveCount: 0,
+      })
+    );
     setMessage("Player 1's turn — drag the TOP block to another stack.");
+    const newGoal = generateGoal(blockIds);
+    setGoalStacks(newGoal);
     registerMatch(n, newGoal);
   }
 
+  // ── Move handler ───────────────────────────────────────────────
   const handleMove = useCallback(
     (from: number, to: number) => {
       if (isWin) return;
-      if (state.moveCount === 0) timer.start();
 
-      const res = tryMove(history, from, to);
+      const res = tryMove(history, from, to, { checkReversal: mode !== "hvh" });
       if (!res.ok) { setMessage(res.reason); return; }
 
       const nextHistory = res.next;
       setHistory(nextHistory);
 
-      // Mirror to backend only for hvai player-made moves (not AI moves)
       if (mode === "hvai" && matchId) {
         api.postMove(matchId, from, to).catch(() => {/* non-fatal */});
       }
 
-      const win = checkWin(nextHistory.present.stacks, goalStacks);
-      if (win) {
-        setIsWin(true);
+      const won = checkWin(nextHistory.present.stacks, goalStacks);
+      if (won) {
+        setIsWinPrimary(true);
         timer.pause();
-        if (customConf !== null) {
+
+        if (mode === "hvh" && hvhConf) {
+          setHtbSaveResult(null); // show "Saving…" state in overlay
+          api
+            .saveHtbMatch(hvhConf.puzzleId, nextHistory.present.moveCount, timer.elapsed)
+            .then((result) => setHtbSaveResult(result))
+            .catch(() => setHtbSaveResult(null));
+        } else if (customConf !== null) {
           const used = nextHistory.present.moveCount;
-          if (used === customConf.minSteps) {
-            setMessage(`Perfect Clear! Solved in the minimum ${used} steps!`);
-          } else {
-            setMessage(`Goal reached in ${used} steps. Minimum was ${customConf.minSteps}.`);
-          }
+          setMessage(
+            used === customConf.minSteps
+              ? `Perfect Clear! Solved in the minimum ${used} steps!`
+              : `Goal reached in ${used} steps. Minimum was ${customConf.minSteps}.`
+          );
         } else {
           setMessage("Goal reached! Well done!");
         }
@@ -149,35 +189,33 @@ export function GameScreen({ config, onBack }: Props) {
         setMessage(`Player ${nextPlayer}'s turn.`);
       }
     },
-    [isWin, history, mode, matchId, goalStacks, timer, state.moveCount, customConf]
+    [isWin, history, mode, matchId, goalStacks, timer, state.moveCount, customConf, hvhConf]
   );
 
-  const hintRef = useRef<string | null>(null);
+  // ── Hint ───────────────────────────────────────────────────────
   function handleHint() {
     if (!matchId) return;
     api
       .getHint(matchId)
       .then((h) => {
         if (h.move) {
-          hintRef.current = `Hint: Stack ${h.move.from + 1} → Stack ${h.move.to + 1}`;
-          setMessage(hintRef.current);
+          setMessage(`Hint: Stack ${h.move.from + 1} → Stack ${h.move.to + 1}`);
         }
       })
       .catch(() => setMessage("Could not get hint."));
   }
 
-  // AI move: apply locally only — backend already applied it inside the ai-move endpoint
+  // ── AI move ────────────────────────────────────────────────────
   const handleAiMove = useCallback(
     (from: number, to: number) => {
       if (isWin) return;
-      if (state.moveCount === 0) timer.start();
       const res = tryMove(history, from, to);
-      if (!res.ok) return; // backend and frontend are in sync; this shouldn't happen
+      if (!res.ok) return;
       const nextHistory = res.next;
       setHistory(nextHistory);
-      const win = checkWin(nextHistory.present.stacks, goalStacks);
-      if (win) {
-        setIsWin(true);
+      const won = checkWin(nextHistory.present.stacks, goalStacks);
+      if (won) {
+        setIsWinPrimary(true);
         timer.pause();
         setMessage("Goal reached! Well done!");
         return;
@@ -188,39 +226,60 @@ export function GameScreen({ config, onBack }: Props) {
   );
 
   const isAiTurn = mode === "hvai" && state.currentPlayer === 2 && !isWin;
-  useAiPlayer({ enabled: isAiTurn, matchId, onMove: handleAiMove, onError: (msg) => setMessage(`AI error: ${msg}`) });
+  useAiPlayer({
+    enabled: isAiTurn,
+    matchId,
+    onMove: handleAiMove,
+    onError: (msg) => setMessage(`AI error: ${msg}`),
+  });
 
+  // ── Undo ───────────────────────────────────────────────────────
   function doUndo() {
     if (!canUndo(history)) return;
     let nextH = undo(history);
     if (mode === "hvai" && canUndo(nextH)) nextH = undo(nextH);
     setHistory(nextH);
-    setIsWin(false);
+    setIsWinPrimary(false);
     setMessage("Move undone.");
   }
 
+  // ── Reset (same puzzle / same config) ─────────────────────────
   function resetGame() {
-    const initStacks = customConf?.initialStacks ?? makeInitial(ALL_BLOCK_IDS.slice(0, numBlocks));
-    setHistory(makeHistory({
-      stacks: initStacks,
-      currentPlayer: 1 as const,
-      moveCount: 0,
-    }));
-    setIsWin(false);
+    const initStacks =
+      hvhConf?.initialStacks ??
+      customConf?.initialStacks ??
+      makeInitial(ALL_BLOCK_IDS.slice(0, numBlocks));
+    setHistory(
+      makeHistory({
+        stacks: initStacks,
+        currentPlayer: 1 as const,
+        moveCount: 0,
+      })
+    );
+    setIsWinPrimary(false);
+    setHtbSaveResult(undefined);
     timer.reset();
+    timer.start();
     setMessage("Player 1's turn — drag the TOP block to another stack.");
-    if (mode === "hvai") registerMatch(numBlocks, goalStacks);
+    if (mode === "hvai") {
+      registerMatch(numBlocks, goalStacks);
+    }
   }
 
+  // ── Render ─────────────────────────────────────────────────────
   return (
     <div className="gameLayout">
 
-      {/* Header row */}
+      {/* Header */}
       <div className="gameHeader">
         <div className="gameHeaderLeft">
           <span className="gameTitle">BlocksWorld</span>
           <span className="badge">
-            {mode === "hvai" ? "Human vs AI" : mode === "custom" ? "Custom Challenge" : "2-Player"}
+            {mode === "hvai"
+              ? "Human vs AI"
+              : mode === "custom"
+              ? "Custom Challenge"
+              : "Human turn-based"}
           </span>
         </div>
         <div className="gameHeaderMsg">{message}</div>
@@ -232,7 +291,9 @@ export function GameScreen({ config, onBack }: Props) {
           )}
           <span className="badge">
             {mode === "hvai"
-              ? state.currentPlayer === 1 ? "Your Turn" : "AI Turn"
+              ? state.currentPlayer === 1
+                ? "Your Turn"
+                : "AI Turn"
               : `P${state.currentPlayer}`}
           </span>
           <span className="badge">Moves: {state.moveCount}</span>
@@ -240,13 +301,16 @@ export function GameScreen({ config, onBack }: Props) {
         </div>
       </div>
 
-      {/* Controls row */}
+      {/* Controls */}
       <div className="gameControls">
-        {!customConf ? (
+        {mode !== "hvh" && !customConf ? (
           <label className="sliderLabel">
             Blocks: <strong style={{ margin: "0 6px" }}>{numBlocks}</strong>
             <input
-              type="range" min={2} max={8} value={numBlocks}
+              type="range"
+              min={2}
+              max={8}
+              value={numBlocks}
               onChange={(e) => startNewGame(Number(e.target.value))}
               style={{ width: 110 }}
             />
@@ -257,19 +321,39 @@ export function GameScreen({ config, onBack }: Props) {
           </span>
         )}
         <div style={{ display: "flex", gap: 6 }}>
-          {!customConf && (
-            <button className="btn" onClick={() => startNewGame(numBlocks)}>New Goal</button>
+          {mode !== "hvh" && !customConf && (
+            <button className="btn" onClick={() => startNewGame(numBlocks)}>
+              New Goal
+            </button>
           )}
-          <button className="btn" onClick={doUndo} disabled={!canUndo(history) || isAiTurn}>Undo</button>
-          <button className="btn btnDanger" onClick={resetGame}>Reset</button>
+          {mode !== "hvh" && (
+            <button
+              className="btn"
+              onClick={doUndo}
+              disabled={!canUndo(history) || isAiTurn}
+            >
+              Undo
+            </button>
+          )}
+          <button className="btn btnDanger" onClick={resetGame}>
+            Reset
+          </button>
           {mode === "hvai" && matchId && (
-            <button className="btn" onClick={handleHint} disabled={isWin || isAiTurn}>Hint</button>
+            <button
+              className="btn"
+              onClick={handleHint}
+              disabled={isWin || isAiTurn}
+            >
+              Hint
+            </button>
           )}
-          <button className="btn" onClick={onBack}>Menu</button>
+          <button className="btn" onClick={onBack}>
+            Menu
+          </button>
         </div>
       </div>
 
-      {/* Boards — Goal LEFT, Current RIGHT */}
+      {/* Boards — 2-column for all modes */}
       <div className="gameBoards" ref={boardsRef}>
 
         {/* Goal state — LEFT */}
@@ -279,11 +363,11 @@ export function GameScreen({ config, onBack }: Props) {
             <span className="cardMeta">Reach this arrangement to win</span>
           </div>
           <div className="gameCardBody">
-            {boardDims.w > 0 && (
+            {goalDims.w > 0 && (
               <GoalBoard
                 stacks={goalStacks}
-                availW={boardDims.w}
-                availH={boardDims.h}
+                availW={goalDims.w}
+                availH={goalDims.h}
               />
             )}
           </div>
@@ -294,7 +378,11 @@ export function GameScreen({ config, onBack }: Props) {
           <div className="gameCardHead">
             <span className="cardTitle">Current State</span>
             <span className="cardMeta">
-              {mode === "hvai" ? "P1 = You · P2 = AI" : "Drag the top block to another stack"}
+              {mode === "hvai"
+                ? "P1 = You · P2 = AI"
+                : mode === "hvh"
+                ? `Player ${state.currentPlayer}'s turn — drag the top block`
+                : "Drag the top block to another stack"}
             </span>
           </div>
           <div className="gameCardBody">
@@ -317,9 +405,12 @@ export function GameScreen({ config, onBack }: Props) {
         <WinOverlay
           moves={state.moveCount}
           time={timer.format()}
-          minSteps={customConf?.minSteps}
+          htbSaveResult={mode === "hvh" ? htbSaveResult : undefined}
+          minSteps={mode !== "hvh" ? (customConf?.minSteps ?? (numBlocks - 1)) : undefined}
           onReset={resetGame}
           onMenu={onBack}
+          onNewHtbPuzzle={mode === "hvh" ? onNewHtbPuzzle : undefined}
+          onShowHtbHistory={mode === "hvh" ? onShowHtbHistory : undefined}
         />
       )}
     </div>

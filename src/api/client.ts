@@ -1,4 +1,4 @@
-import type { GameState, Stacks } from "../core/types";
+import type { GameState, Stacks, HtbPuzzleRecord, HtbSaveResult, HtbPuzzleWithMatches } from "../core/types";
 
 const BASE = "http://localhost:3001";
 
@@ -43,7 +43,14 @@ async function get<T>(path: string): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+async function del<T>(path: string): Promise<T> {
+  const res = await fetch(`${BASE}${path}`, { method: "DELETE" });
+  if (!res.ok) throw new Error(res.statusText);
+  return res.json() as Promise<T>;
+}
+
 export const api = {
+  // ── Existing match endpoints ───────────────────────────────────────────────
   newMatch(initial: GameState, goal: Stacks): Promise<MatchResponse> {
     return post<MatchResponse>("/api/match/new", { initial, goal });
   },
@@ -70,5 +77,30 @@ export const api = {
 
   solveCheck(initial: Stacks, goal: Stacks): Promise<SolveCheckResponse> {
     return post<SolveCheckResponse>("/api/solve/check", { initial, goal });
+  },
+
+  // ── HTB (Human turn-based) endpoints ──────────────────────────────────────
+  generateHtbPuzzle(): Promise<HtbPuzzleRecord> {
+    return post<HtbPuzzleRecord>("/api/htb/puzzle/new");
+  },
+
+  getHtbPuzzle(id: string): Promise<HtbPuzzleRecord> {
+    return get<HtbPuzzleRecord>(`/api/htb/puzzle/${id}`);
+  },
+
+  saveHtbMatch(puzzleId: string, moveCount: number, timeSeconds: number): Promise<HtbSaveResult> {
+    return post<HtbSaveResult>("/api/htb/match/save", { puzzleId, moveCount, timeSeconds });
+  },
+
+  getHtbMatches(): Promise<HtbPuzzleWithMatches[]> {
+    return get<HtbPuzzleWithMatches[]>("/api/htb/matches");
+  },
+
+  deleteHtbPuzzle(id: string): Promise<{ ok: boolean }> {
+    return del<{ ok: boolean }>(`/api/htb/puzzle/${id}`);
+  },
+
+  deleteAllHtbHistory(): Promise<{ ok: boolean }> {
+    return del<{ ok: boolean }>("/api/htb/all");
   },
 };

@@ -1,14 +1,20 @@
-import type { BlockId, GameState, Player, Stacks } from "./types";
+import type { BlockId, GameState, Move, Player, Stacks } from "./types";
 
 export function cloneStacks(stacks: Stacks): Stacks {
   return stacks.map((s) => [...s]);
 }
 
-export function isValidMove(stacks: Stacks, from: number, to: number): boolean {
+export function isValidMove(stacks: Stacks, from: number, to: number, lastMove?: Move | null): boolean {
   if (from === to) return false;
   if (from < 0 || to < 0) return false;
   if (from >= stacks.length || to >= stacks.length) return false;
-  if (stacks[from].length === 0) return false;
+  const fromStack = stacks[from];
+  if (!fromStack || fromStack.length === 0) return false;
+  // Anti-loop: forbid immediately reversing the previous move
+  if (lastMove) {
+    const top = fromStack[fromStack.length - 1];
+    if (top === lastMove.moved && from === lastMove.to && to === lastMove.from) return false;
+  }
   return true;
 }
 
